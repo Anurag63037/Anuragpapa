@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>◈ 𝘿3𝙄𝙇 𝙏𝙈 𝙈𝙂 𝙑𝙄𝙋  — ANTI-STREAK AI</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    
+    <script src="https://www.gstatic.com/firebasejs/8.6.8/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.6.8/firebase-database.js"></script>
+
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Rajdhani', sans-serif; }
+        body {
+            background: radial-gradient(circle at 20% 30%, #010005, #000000);
+            min-height: 100vh;
+            display: flex; align-items: center; justify-content: center;
+            position: relative; overflow-x: hidden;
+        }
+        body::before {
+            content: ""; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-image: 
+                linear-gradient(rgba(0, 212, 255, 0.08) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 212, 255, 0.08) 1px, transparent 1px);
+            background-size: 40px 40px; pointer-events: none; z-index: 0;
+            animation: gridMove 20s linear infinite;
+        }
+        @keyframes gridMove { 0% { transform: translate(0, 0); } 100% { transform: translate(40px, 40px); } }
+        body::after {
+            content: ""; position: fixed; width: 60vw; height: 60vw;
+            background: radial-gradient(circle, rgba(0,212,255,0.15) 0%, rgba(255,0,123,0.05) 80%);
+            top: 50%; left: 50%; transform: translate(-50%, -50%);
+            filter: blur(80px); z-index: 0; pointer-events: none;
+        }
+        #loginScreen {
+            position: relative; z-index: 10; width: 100%; max-width: 480px; margin: 20px;
+            padding: 40px 25px 45px; background: rgba(8, 12, 25, 0.75);
+            backdrop-filter: blur(16px); border-radius: 60px;
+            border: 1px solid rgba(0, 212, 255, 0.6);
+            box-shadow: 0 30px 50px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.1);
+        }
+        .pfp-box {
+            width: 130px; height: 130px; border-radius: 50%; margin: 0 auto 20px;
+            background: url('https://radical-rose-4nfcaaotek.edgeone.app/IMG_20260310_131826_553.jpg') center/cover;
+            border: 3px solid #00d4ff;
+            box-shadow: 0 0 30px #00d4ff, 0 0 12px #ff007b;
+            animation: floatGlow 3s infinite alternate;
+        }
+        @keyframes floatGlow {            0% { transform: translateY(0px); box-shadow: 0 0 20px #00d4ff; }
+            100% { transform: translateY(-6px); box-shadow: 0 0 40px #ff007b, 0 0 15px #00d4ff; }
+        }
+        h1 {
+            font-family: 'Orbitron', monospace; font-size: 24px; font-weight: 900;
+            letter-spacing: 3px;
+            background: linear-gradient(135deg, #ffffff, #00d4ff, #ff66b5);
+            -webkit-background-clip: text; background-clip: text; color: transparent;
+            text-shadow: 0 0 8px rgba(0,212,255,0.5); margin-bottom: 35px; word-break: keep-all;
+        }
+        input {
+            width: 90%; max-width: 360px; padding: 16px 20px;
+            background: rgba(0, 0, 0, 0.65); border: 1.5px solid #00d4ff;
+            color: #eef5ff; border-radius: 60px; font-size: 18px; font-weight: 500;
+            text-align: center; font-family: 'Share Tech Mono', monospace;
+            letter-spacing: 1px; transition: all 0.2s; margin-bottom: 24px; outline: none;
+        }
+        input:focus {
+            border-color: #ff66b5; box-shadow: 0 0 20px rgba(255, 0, 123, 0.6);
+            background: rgba(0, 0, 0, 0.85); transform: scale(1.01);
+        }
+        .btn-login {
+            width: 90%; max-width: 360px; padding: 16px 20px;
+            background: linear-gradient(95deg, #00aaff, #ff007b); border: none;
+            color: white; font-weight: 800; font-family: 'Orbitron', monospace;
+            font-size: 18px; letter-spacing: 2px; border-radius: 60px; cursor: pointer;
+            text-transform: uppercase; box-shadow: 0 5px 20px rgba(0, 170, 255, 0.4);
+            transition: 0.2s; position: relative; overflow: hidden;
+        }
+        .btn-login::before {
+            content: ""; position: absolute; top: 0; left: -100%; width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+            transition: left 0.5s;
+        }
+        .btn-login:hover::before { left: 100%; }
+        .btn-login:hover {
+            transform: translateY(-3px); box-shadow: 0 12px 28px rgba(0, 212, 255, 0.6);
+            filter: brightness(1.05);
+        }
+        .btn-login:disabled { opacity: 0.6; cursor: not-allowed; }
+        #statusBox {
+            margin-top: 20px; padding: 12px 16px; border-radius: 20px;
+            font-family: 'Share Tech Mono', monospace; font-size: 12px;
+            letter-spacing: 1px; text-align: center; display: none;
+            border: 1px solid; max-width: 360px; margin-left: auto; margin-right: auto;
+        }
+        .status-info { background: rgba(0, 212, 255, 0.1); border-color: #00d4ff; color: #9cdbff; }
+        .status-error { background: rgba(255, 51, 102, 0.1); border-color: #ff3366; color: #ff99aa; }
+        .status-success { background: rgba(30, 255, 142, 0.1); border-color: #1eff8e; color: #9cffcc; }
+        .status-warn { background: rgba(255, 170, 51, 0.1); border-color: #ffaa33; color: #ffdd99; }        .btn-demo {
+            width: 90%; max-width: 360px; padding: 10px 20px; margin-top: 15px;
+            background: transparent; border: 1px solid #66ccff44;
+            color: #66ccff; font-size: 12px; letter-spacing: 2px;
+            border-radius: 60px; cursor: pointer; font-family: 'Share Tech Mono', monospace;
+            transition: 0.2s;
+        }
+        .btn-demo:hover { background: rgba(0, 212, 255, 0.1); border-color: #00d4ff; }
+        .footer-note {
+            margin-top: 20px; font-size: 10px; letter-spacing: 2.5px;
+            color: #66ccff; text-transform: uppercase; font-weight: 500;
+            opacity: 0.7; font-family: 'Share Tech Mono';
+        }
+        #hackScreen {
+            display: none; max-width: 580px; width: 95%; margin: 20px auto;
+            padding: 10px; position: relative; z-index: 10;
+        }
+        .card {
+            background: rgba(0, 10, 25, 0.7); backdrop-filter: blur(14px);
+            border: 1px solid rgba(0, 212, 255, 0.5); border-radius: 40px;
+            padding: 28px 15px; margin-bottom: 24px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4), inset 0 0 20px rgba(0,212,255,0.1);
+        }
+        .timer-val {
+            font-size: 64px; font-weight: 900; color: #ffea80;
+            text-shadow: 0 0 15px #ffbb00, 0 0 5px #ff8800;
+            font-family: 'Orbitron', monospace; letter-spacing: 6px;
+        }
+        .prediction-val {
+            font-size: 78px; font-weight: 900; margin: 18px 0;
+            font-family: 'Orbitron', monospace;
+            text-shadow: 0 0 25px currentColor; letter-spacing: 6px;
+        }
+        .opp-badge {
+            width: 110px; height: 110px; line-height: 110px; margin: 15px auto;
+            border: 3px solid #ffea80; border-radius: 35px;
+            font-size: 62px; font-weight: 900; color: #ffea80;
+            background: #000000aa; font-family: 'Orbitron', monospace;
+            box-shadow: 0 0 20px rgba(255, 234, 0, 0.4);
+        }
+        .confidence-wrap {
+            margin: 15px auto; max-width: 320px;
+            background: rgba(0,0,0,0.5); border-radius: 30px;
+            padding: 4px; border: 1px solid rgba(0,212,255,0.3);
+        }
+        .confidence-bar {
+            height: 14px; border-radius: 30px;
+            background: linear-gradient(90deg, #ff3366, #ffaa33, #1eff8e);
+            width: 50%; transition: width 0.5s ease;
+        }        .confidence-label {
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 12px; color: #9cdbff; letter-spacing: 2px;
+            text-align: center; margin-top: 6px;
+        }
+        /* NEW: Anti-Streak Warning */
+        .anti-streak-alert {
+            background: rgba(255, 0, 123, 0.15);
+            border: 2px solid #ff007b;
+            color: #ff66b5; padding: 12px; border-radius: 20px;
+            text-align: center; font-weight: 700; letter-spacing: 2px;
+            margin-top: 10px; font-size: 13px;
+            animation: pulseAlert 1.5s infinite;
+            display: none;
+        }
+        @keyframes pulseAlert {
+            0%, 100% { box-shadow: 0 0 5px #ff007b; }
+            50% { box-shadow: 0 0 20px #ff007b; }
+        }
+        .stats-row {
+            display: flex; justify-content: space-around;
+            margin-top: 15px; padding: 10px;
+            background: rgba(0,0,0,0.4); border-radius: 20px;
+        }
+        .stat-box { text-align: center; }
+        .stat-num {
+            font-family: 'Orbitron', monospace; font-size: 22px;
+            font-weight: 900; color: #00e0ff;
+        }
+        .stat-lbl {
+            font-size: 10px; color: #66ccff; letter-spacing: 1.5px;
+            text-transform: uppercase; margin-top: 2px;
+        }
+        .skip-warn {
+            background: rgba(255, 51, 102, 0.2);
+            border: 1px solid #ff3366;
+            color: #ff99aa; padding: 10px; border-radius: 20px;
+            text-align: center; font-weight: 700; letter-spacing: 2px;
+            margin-top: 10px; font-size: 13px;
+            animation: blinkWarn 1s infinite;
+            display: none;
+        }
+        @keyframes blinkWarn { 50% { opacity: 0.6; } }
+        table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+        th {
+            color: #00e0ff; padding: 12px 8px;
+            border-bottom: 2px solid #00d4ff80; font-size: 14px;
+            font-weight: 700; letter-spacing: 1px; text-transform: uppercase;
+        }
+        td {            padding: 14px 8px; border-bottom: 1px solid rgba(0, 212, 255, 0.3);
+            font-weight: bold; font-family: 'Share Tech Mono', monospace;
+            font-size: 16px; color: #eef5ff;
+        }
+        .win { color: #1eff8e; text-shadow: 0 0 5px #00cc66; font-weight: 800; }
+        .loss { color: #ff4d6d; text-shadow: 0 0 3px #ff1a4a; }
+        .skip-row { color: #ffaa33; font-style: italic; }
+        #pId {
+            color: #9cdbff; font-size: 15px; background: rgba(0,0,0,0.5);
+            display: inline-block; padding: 5px 20px; border-radius: 60px; letter-spacing: 1px;
+        }
+        #resText { font-weight: 900; }
+        .hidden { display: none !important; }
+        .mode-badge {
+            position: absolute; top: 15px; right: 15px;
+            padding: 4px 12px; border-radius: 20px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 10px; letter-spacing: 2px;
+            border: 1px solid;
+        }
+        .mode-firebase { background: rgba(30, 255, 142, 0.15); border-color: #1eff8e; color: #9cffcc; }
+        .mode-master { background: rgba(255, 234, 128, 0.15); border-color: #ffea80; color: #ffea80; }
+        .mode-demo { background: rgba(255, 170, 51, 0.15); border-color: #ffaa33; color: #ffdd99; }
+        @media (max-width: 550px) {
+            .timer-val { font-size: 48px; letter-spacing: 3px; }
+            .prediction-val { font-size: 56px; }
+            .opp-badge { width: 85px; height: 85px; line-height: 85px; font-size: 48px; }
+            .btn-login, input { font-size: 16px; padding: 14px; }
+            h1 { font-size: 20px; }
+            .stat-num { font-size: 18px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="loginScreen">
+        <div class="pfp-box"></div>
+        <h1>◈ 𝘿3𝙑𝙄 𝙏乂 𝙈𝙂 𝙑𝙄𝙋 </h1>
+        <input type="text" id="userKey" placeholder="⚡ ENTER ACTIVATION KEY ⚡" autocomplete="off">
+        <button class="btn-login" id="loginBtn" onclick="verifyFirebaseKey()">⟡ INITIALIZE HACK ⟡</button>
+        <div id="statusBox"></div>
+        <button class="btn-demo" onclick="enterDemoMode()">⚠ ENTER DEMO MODE (NO KEY) ⚠</button>
+        <div class="footer-note">🔐 ANTI-STREAK AI • 3-LAYER FALLBACK</div>
+    </div>
+
+    <div id="hackScreen">
+        <div class="card" style="position:relative;">
+            <span id="modeBadge" class="mode-badge mode-firebase">● FIREBASE</span>
+            <p id="pId" style="color:#aaf0ff; font-weight:600;">PERIOD: LOADING...</p>
+            <div id="timer" class="timer-val">00:00</div>            <div id="resText" class="prediction-val">--</div>
+            <p style="font-size: 13px; font-weight: 600; color: #ffea80; letter-spacing: 1.5px; margin-top: 6px;">◈ OPPOSITE NUMBER ◈</p>
+            <div id="numText" class="opp-badge">?</div>
+            
+            <div class="confidence-wrap">
+                <div id="confBar" class="confidence-bar"></div>
+            </div>
+            <div id="confLabel" class="confidence-label">CONFIDENCE: --</div>
+            
+            <!-- NEW: Anti-Streak Alert -->
+            <div id="antiStreakAlert" class="anti-streak-alert">
+                ⚠️ ANTI-STREAK MODE: FORCE REVERSAL ACTIVATED ⚠️
+            </div>
+            
+            <div id="skipWarn" class="skip-warn">⚠️ LOW CONFIDENCE — SKIP RECOMMENDED ⚠️</div>
+            
+            <div class="stats-row">
+                <div class="stat-box">
+                    <div id="winCount" class="stat-num" style="color:#1eff8e;">0</div>
+                    <div class="stat-lbl">WINS</div>
+                </div>
+                <div class="stat-box">
+                    <div id="lossCount" class="stat-num" style="color:#ff4d6d;">0</div>
+                    <div class="stat-lbl">LOSSES</div>
+                </div>
+                <div class="stat-box">
+                    <div id="winRate" class="stat-num">0%</div>
+                    <div class="stat-lbl">ACCURACY</div>
+                </div>
+                <div class="stat-box">
+                    <div id="streakCount" class="stat-num" style="color:#ffea80;">0</div>
+                    <div class="stat-lbl">STREAK</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card" style="padding: 18px 10px;">
+            <p style="text-align: left; padding-left: 15px; font-size: 13px; font-weight: bold; color: #0cf; margin-bottom: 12px; border-left: 4px solid #ff007b;">⚡ LIVE HACK HISTORY</p>
+            <table>
+                <thead>
+                    <tr><th>PERIOD</th><th>PRED</th><th>REAL (NUM)</th></tr>
+                </thead>
+                <tbody id="logs"></tbody>
+            </table>
+        </div>
+    </div>
+
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyDuKTMnOtmvTllIDfftwyjXOnWM_RhmP40",        authDomain: "bosspvt-5a4a3.firebaseapp.com",
+        databaseURL: "https://bosspvt-5a4a3-default-rtdb.firebaseio.com",
+        projectId: "bosspvt-5a4a3",
+        storageBucket: "bosspvt-5a4a3.firebasestorage.app",
+        messagingSenderId: "1041558574897",
+        appId: "1:1041558574897:android:fa523a13cf99030c0e4210"
+    };
+    
+    let firebaseReady = false;
+    try {
+        firebase.initializeApp(firebaseConfig);
+        firebaseReady = true;
+    } catch(e) { console.error("Firebase error:", e); }
+
+    const MASTER_KEYS = ["DEVIL2026", "VIPMG001", "HACK3R", "ADMIN", "DEMON", "KING", "BOSS", "DEVIL", "MGVIP", "TM007"];
+    const API = "https://draw.ar-lottery01.com/WinGo/WinGo_1M/GetHistoryIssuePage.json";
+    
+    let lastP = "", currentPred = "", currentOpp = "?";
+    let lastConfidence = 0, lastSkip = false;
+    let wins = 0, losses = 0, currentStreak = 0, lastStreakType = "";
+    let currentMode = "firebase";
+    
+    // NEW: Anti-Streak Variables
+    let consecutiveLosses = 0;
+    let lastPrediction = "";
+    let forceReversal = false;
+    let marketMomentum = 0; // Positive = BIG bias, Negative = SMALL bias
+    let streakProtectionActive = false;
+
+    function showStatus(msg, type = "info") {
+        const box = document.getElementById('statusBox');
+        box.className = 'status-' + type;
+        box.innerText = msg;
+        box.style.display = 'block';
+    }
+
+    function verifyFirebaseKey() {
+        const input = document.getElementById('userKey').value.trim().toUpperCase();
+        if(!input) { showStatus("⚠️ KEY REQUIRED", "warn"); return; }
+        
+        const btn = document.getElementById('loginBtn');
+        const originalText = btn.innerText;
+        btn.innerText = "⟡ VERIFYING... ⟡"; btn.disabled = true;
+        
+        if(firebaseReady) {
+            const timeoutId = setTimeout(() => tryMasterKeys(input, btn, originalText), 8000);
+            firebase.database().ref('keys/' + input).once('value').then(snapshot => {
+                clearTimeout(timeoutId);
+                btn.disabled = false; btn.innerText = originalText;
+                if(snapshot.exists()) {                    showStatus("✅ FIREBASE KEY VERIFIED", "success");
+                    currentMode = "firebase";
+                    setTimeout(() => transitionToDashboard(), 600);
+                } else { tryMasterKeys(input, btn, originalText); }
+            }).catch(() => { clearTimeout(timeoutId); tryMasterKeys(input, btn, originalText); });
+        } else { tryMasterKeys(input, btn, originalText); }
+    }
+
+    function tryMasterKeys(input, btn, originalText) {
+        btn.innerText = "⟡ CHECKING MASTER... ⟡";
+        setTimeout(() => {
+            if(MASTER_KEYS.includes(input)) {
+                btn.innerText = originalText; btn.disabled = false;
+                showStatus("✅ MASTER KEY ACCEPTED", "success");
+                currentMode = "master";
+                setTimeout(() => transitionToDashboard(), 600);
+            } else {
+                btn.innerText = originalText; btn.disabled = false;
+                showStatus("❌ INVALID KEY — Try: DEVIL2026, ADMIN, BOSS", "error");
+            }
+        }, 500);
+    }
+
+    function enterDemoMode() {
+        if(confirm("⚠ DEMO MODE — Continue?")) {
+            currentMode = "demo";
+            showStatus("🎭 DEMO MODE ACTIVATED", "success");
+            setTimeout(() => transitionToDashboard(), 500);
+        }
+    }
+
+    function transitionToDashboard() {
+        const loginDiv = document.getElementById('loginScreen');
+        const hackDiv = document.getElementById('hackScreen');
+        loginDiv.style.transition = "opacity 0.4s ease, transform 0.3s";
+        loginDiv.style.opacity = "0"; loginDiv.style.transform = "scale(0.96)";
+        setTimeout(() => {
+            loginDiv.classList.add('hidden');
+            hackDiv.style.display = 'block';
+            hackDiv.style.animation = "fadeSlideUp 0.5s ease-out";
+            const badge = document.getElementById('modeBadge');
+            badge.className = "mode-badge mode-" + (currentMode === "firebase" ? "firebase" : currentMode === "master" ? "master" : "demo");
+            badge.innerText = "● " + currentMode.toUpperCase();
+            startEngine();
+        }, 400);
+    }
+
+    const styleSheet = document.createElement("style");
+    styleSheet.textContent = `@keyframes fadeSlideUp { 0% { opacity: 0; transform: translateY(30px); } 100% { opacity: 1; transform: translateY(0); } }`;
+    document.head.appendChild(styleSheet);
+    function startEngine() {
+        fetchData();
+        setInterval(fetchData, 2800);
+        setInterval(() => {
+            const now = new Date();
+            const secondsLeft = 60 - now.getSeconds();
+            document.getElementById('timer').innerText = `00:${secondsLeft < 10 ? '0'+secondsLeft : secondsLeft}`;
+        }, 200);
+    }
+
+    async function fetchData() {
+        try {
+            const response = await fetch(API + "?nocache=" + Date.now());
+            const data = await response.json();
+            if(data?.data?.list?.length) {
+                runHack(data.data.list[0].issueNumber, parseInt(data.data.list[0].number), data.data.list);
+            }
+   
